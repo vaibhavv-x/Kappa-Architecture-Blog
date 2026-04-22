@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kappa Architecture: What It Actually Does and When You Should Use It</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    line-height: 1.8;
+    font-size: 17px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, #0f1117 0%, #1a1f2e 50%, #0f1117 100%);
+    border-bottom: 1px solid #1e293b;
+    padding: 60px 24px 50px;
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: #1e3a5f;
+    color: #60a5fa;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 22px;
+    border: 1px solid #2563eb44;
+  }
+  .hero h1 {
+    font-size: clamp(26px, 5vw, 44px);
+    font-weight: 800;
+    line-height: 1.2;
+    max-width: 780px;
+    margin: 0 auto 20px;
+    background: linear-gradient(135deg, #f8fafc, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero-meta {
+    color: #64748b;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .hero-meta span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 4px; height: 4px; background: #334155; border-radius: 50%; }
+
+  /* ── COVER IMAGE ── */
+  .cover-img {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px;
+    transform: translateY(30px);
+  }
+  .cover-img img {
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid #1e293b;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: block;
+  }
+  .cover-img-fallback {
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid #1e293b;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    height: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .cover-img-fallback .big-label {
+    font-size: 52px;
+    font-weight: 800;
+    color: #60a5fa;
+    letter-spacing: -1px;
+  }
+  .cover-img-fallback .sub-label {
+    font-size: 15px;
+    color: #94a3b8;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* ── LAYOUT ── */
+  .article-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 70px 24px 60px;
+  }
+
+  /* ── AUTHOR ── */
+  .author-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 40px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid #1e293b;
+  }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #fff; flex-shrink: 0;
+  }
+  .author-info { font-size: 14px; }
+  .author-name { font-weight: 600; color: #f1f5f9; }
+  .author-sub { color: #64748b; font-size: 13px; margin-top: 1px; }
+
+  /* ── TYPOGRAPHY ── */
+  h2 {
+    font-size: 26px; font-weight: 700;
+    color: #f1f5f9; margin: 52px 0 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #1e293b;
+  }
+  h3 { font-size: 19px; font-weight: 600; color: #cbd5e1; margin: 32px 0 10px; }
+  p { color: #94a3b8; margin-bottom: 18px; }
+  strong { color: #e2e8f0; }
+  em { color: #a5b4fc; font-style: italic; }
+  a { color: #60a5fa; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  hr { border: none; border-top: 1px solid #1e293b; margin: 44px 0; }
+
+  /* ── BLOCKQUOTE / CALLOUT ── */
+  blockquote {
+    background: #1e293b;
+    border-left: 4px solid #3b82f6;
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 28px 0;
+    color: #cbd5e1;
+    font-size: 16px;
+  }
+  blockquote strong { color: #60a5fa; }
+
+  .callout {
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 28px 0;
+    font-size: 15px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .callout-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+  .callout-body { color: #cbd5e1; }
+  .callout-body strong { display: block; margin-bottom: 4px; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; }
+  .callout.blue  { background: #1e3a5f; border: 1px solid #2563eb44; }
+  .callout.green { background: #14291e; border: 1px solid #16a34a44; }
+  .callout.red   { background: #2a1515; border: 1px solid #dc262644; }
+  .callout.yellow{ background: #2a2010; border: 1px solid #ca8a0444; }
+
+  /* ── DIAGRAM BOXES ── */
+  .diagram-wrap {
+    background: #0a0d14;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 28px 24px;
+    margin: 28px 0;
+    overflow-x: auto;
+  }
+  .diagram-title {
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1px; color: #475569; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .diagram-title::after {
+    content: ''; flex: 1; height: 1px; background: #1e293b;
+  }
+  pre.diagram {
+    font-family: 'Fira Code', monospace;
+    font-size: 13.5px;
+    color: #7dd3fc;
+    line-height: 1.7;
+    white-space: pre;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  pre.diagram .dim  { color: #334155; }
+  pre.diagram .acc  { color: #f472b6; }
+  pre.diagram .grn  { color: #34d399; }
+  pre.diagram .ylw  { color: #fbbf24; }
+  pre.diagram .red  { color: #f87171; }
+
+  /* ── CODE BLOCKS ── */
+  .code-wrap {
+    background: #0a0d14;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 28px 0;
+  }
+  .code-header {
+    background: #111827;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #1e293b;
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dots span {
+    width: 11px; height: 11px; border-radius: 50%;
+  }
+  .code-dots .r { background: #ef4444; }
+  .code-dots .y { background: #f59e0b; }
+  .code-dots .g { background: #10b981; }
+  .code-lang {
+    font-size: 12px; color: #475569; font-family: 'Fira Code', monospace;
+    margin-left: auto;
+  }
+  pre.code-body {
+    font-family: 'Fira Code', monospace;
+    font-size: 13.5px;
+    padding: 22px 20px;
+    overflow-x: auto;
+    line-height: 1.75;
+    color: #94a3b8;
+    background: none;
+  }
+  .kw  { color: #f472b6; }
+  .fn  { color: #60a5fa; }
+  .str { color: #34d399; }
+  .cm  { color: #475569; font-style: italic; }
+  .num { color: #fbbf24; }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; margin: 28px 0; border-radius: 12px; border: 1px solid #1e293b; }
+  table { width: 100%; border-collapse: collapse; background: #0a0d14; font-size: 14.5px; }
+  thead tr { background: #111827; }
+  th { padding: 14px 18px; color: #60a5fa; font-weight: 600; text-align: left; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+  td { padding: 13px 18px; color: #94a3b8; border-top: 1px solid #1e293b; vertical-align: top; }
+  tr:hover td { background: #111827; }
+  .tag-green { background: #14291e; color: #34d399; padding: 2px 9px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tag-red   { background: #2a1515; color: #f87171; padding: 2px 9px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tag-blue  { background: #1e3a5f; color: #60a5fa; padding: 2px 9px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+  /* ── USE-CASE CARDS ── */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 28px 0; }
+  .card {
+    background: #0a0d14;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 20px 18px;
+    transition: border-color .2s, transform .2s;
+  }
+  .card:hover { border-color: #3b82f644; transform: translateY(-2px); }
+  .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .card-title { font-weight: 700; color: #e2e8f0; font-size: 15px; margin-bottom: 6px; }
+  .card-body  { color: #64748b; font-size: 13.5px; line-height: 1.6; }
+
+  /* ── PROS/CONS ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 28px 0; }
+  @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+  .check-box {
+    background: #0a0d14;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 20px 18px;
+  }
+  .check-box h4 { font-size: 14px; font-weight: 700; margin-bottom: 14px; letter-spacing: .4px; }
+  .check-box.yes h4 { color: #34d399; }
+  .check-box.no  h4 { color: #f87171; }
+  .check-box ul { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  .check-box li { font-size: 14px; color: #94a3b8; display: flex; gap: 9px; align-items: flex-start; line-height: 1.5; }
+  .check-box.yes li::before { content: '✓'; color: #34d399; font-weight: 700; flex-shrink: 0; }
+  .check-box.no  li::before { content: '✗'; color: #f87171; font-weight: 700; flex-shrink: 0; }
+
+  /* ── TL;DR ── */
+  .tldr {
+    background: linear-gradient(135deg, #1e293b, #1a1f2e);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 28px 26px;
+    margin: 44px 0 0;
+  }
+  .tldr h2 { border: none; margin-top: 0; padding-bottom: 14px; border-bottom: 1px solid #334155; }
+  .tldr ul { list-style: none; display: flex; flex-direction: column; gap: 11px; margin-top: 18px; }
+  .tldr li { font-size: 15px; color: #94a3b8; display: flex; gap: 10px; align-items: flex-start; line-height: 1.6; }
+  .tldr li::before { content: '→'; color: #60a5fa; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── FOOTER ── */
+  .footer { text-align: center; padding: 20px 24px 50px; color: #334155; font-size: 13px; }
+
+  /* ── INLINE ── */
+  code {
+    font-family: 'Fira Code', monospace;
+    font-size: 13px;
+    background: #1e293b;
+    color: #a5b4fc;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* ── IMAGE VISUAL ── */
+  .img-block { margin: 32px 0; }
+  .img-block .img-inner {
+    border-radius: 12px;
+    border: 1px solid #1e293b;
+    overflow: hidden;
+    background: #0a0d14;
+  }
+  .img-caption {
+    text-align: center;
+    font-size: 13px;
+    color: #475569;
+    margin-top: 10px;
+    font-style: italic;
+  }
+
+  /* inline visual banner */
+  .visual-banner {
+    border-radius: 12px;
+    padding: 36px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 160px;
+    border: 1px solid #1e293b;
+    text-align: center;
+  }
+  .visual-banner .vb-title { font-size: 22px; font-weight: 800; color: #f1f5f9; }
+  .visual-banner .vb-sub   { font-size: 13px; color: #64748b; letter-spacing: 1px; text-transform: uppercase; }
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HERO ══════════════ -->
+<div class="hero">
+  <div class="hero-badge">Data Engineering · Architecture</div>
+  <h1>Kappa Architecture: What It Actually Does and When You Should Use It</h1>
+  <div class="hero-meta">
+    <span>Published April 22, 2026</span>
+    <span class="dot"></span>
+    <span>9 min read</span>
+  </div>
+</div>
+
+<!-- COVER IMAGE -->
+<div class="cover-img">
+  <div class="cover-img-fallback">
+    <div class="big-label">Kappa Architecture</div>
+    <div class="sub-label">Stream Everything · Process Once · Scale Infinitely</div>
+  </div>
+</div>
+
+<!-- ══════════════ ARTICLE ══════════════ -->
+<div class="article-wrap">
+
+  <!-- Author -->
+  <div class="author-row">
+    <div class="avatar">Y</div>
+    <div class="author-info">
+      <div class="author-name">You · Data Warehousing &amp; Mining Series</div>
+      <div class="author-sub">SRM University AP · Big Data Enthusiast</div>
+    </div>
+  </div>
+
+  <!-- Intro -->
+  <p>What if I told you that one of the most popular big data architectures out there was basically solving a problem that didn't need to exist?</p>
+  <p>I spent the last few weeks studying real-time data systems for a college project, and when I finally understood <strong>Kappa Architecture</strong>, my reaction was: <em>why didn't we just do this from the start?</em> Here's what I learned.</p>
+
+  <hr/>
+
+  <!-- ── SECTION 1 ── -->
+  <h2>What Even Is a Data Architecture?</h2>
+  <p>Before diving in, let's set the stage.</p>
+  <p>Modern applications generate <strong>enormous amounts of data</strong> — every click, transaction, sensor reading, and page view. The challenge isn't collecting this data. It's <em>processing it fast enough to be useful</em>.</p>
+
+  <div class="callout blue">
+    <div class="callout-icon">💡</div>
+    <div class="callout-body">
+      <strong>Key Idea</strong>
+      A data processing architecture defines how raw data flows from its source all the way to an insight or decision — and <em>how fast</em> it gets there.
+    </div>
+  </div>
+
+  <!-- inline visual: data flow overview -->
+  <div class="img-block">
+    <div class="img-inner">
+      <div class="visual-banner" style="background: linear-gradient(135deg,#0f172a,#1e1b4b);">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;font-family:'Fira Code',monospace;font-size:14px;color:#94a3b8;">
+          <span style="background:#1e293b;padding:8px 14px;border-radius:8px;border:1px solid #334155;">📱 App Events</span>
+          <span style="color:#3b82f6;font-size:20px;">→</span>
+          <span style="background:#1e293b;padding:8px 14px;border-radius:8px;border:1px solid #334155;">🗄️ Data Pipeline</span>
+          <span style="color:#3b82f6;font-size:20px;">→</span>
+          <span style="background:#1e293b;padding:8px 14px;border-radius:8px;border:1px solid #334155;">⚙️ Processing</span>
+          <span style="color:#3b82f6;font-size:20px;">→</span>
+          <span style="background:#1e3a5f;padding:8px 14px;border-radius:8px;border:1px solid #3b82f6;color:#60a5fa;font-weight:700;">📊 Insights</span>
+        </div>
+        <div class="vb-sub" style="margin-top:12px;">The basic journey of data</div>
+      </div>
+    </div>
+  </div>
+
+  <hr/>
+
+  <!-- ── SECTION 2: LAMBDA ── -->
+  <h2>The Problem: Lambda Architecture Did Too Much</h2>
+  <p>Most people encounter <strong>Lambda Architecture</strong> first. It was designed to handle both real-time and historical data — and it does that by running <em>two separate systems in parallel</em>.</p>
+
+  <!-- Lambda diagram -->
+  <div class="diagram-wrap">
+    <div class="diagram-title">Lambda Architecture — The Complex One</div>
+<pre class="diagram">
+<span class="ylw">  Raw Data Sources</span>
+  (Clicks, Transactions, Sensors...)
+           │
+           │
+    ┌──────┴──────┐
+    │             │
+    ▼             ▼
+<span class="red">┌─────────────┐</span>   <span class="grn">┌─────────────────┐</span>
+<span class="red">│ Batch Layer  │</span>   <span class="grn">│   Speed Layer   │</span>
+<span class="red">│ (HDFS/Spark) │</span>   <span class="grn">│ (Storm/Flink)   │</span>
+<span class="red">│  Hours/Days  │</span>   <span class="grn">│  Milliseconds   │</span>
+<span class="red">│  ✓ Accurate  │</span>   <span class="grn">│  ✓ Fast         │</span>
+<span class="red">│  ✗ Slow      │</span>   <span class="grn">│  ✗ Approximate  │</span>
+<span class="red">└──────┬───────┘</span>   <span class="grn">└────────┬────────┘</span>
+       │                    │
+       ▼                    ▼
+<span class="red">  Batch Views</span>       <span class="grn">Real-time Views</span>
+       │                    │
+       └──────────┬─────────┘
+                  ▼
+    <span class="acc">┌─────────────────────────┐</span>
+    <span class="acc">│     Serving Layer        │</span>
+    <span class="acc">│  (Merges both views)     │</span>
+    <span class="acc">└─────────────────────────┘</span>
+</pre>
+  </div>
+
+  <p>Sounds smart, right? It is. But here's the catch.</p>
+
+  <blockquote>
+    <strong>You're essentially writing the same business logic twice</strong> — once for the batch layer and once for the speed layer. Two codebases. Two systems. Two sources of bugs.
+  </blockquote>
+
+  <p>When your batch results and real-time results don't match (and they <em>will</em> drift), debugging becomes a nightmare.</p>
+
+  <hr/>
+
+  <!-- ── SECTION 3: KAPPA ── -->
+  <h2>Enter Kappa Architecture</h2>
+  <p><strong>Kappa Architecture</strong> was proposed by LinkedIn engineer <strong>Jay Kreps</strong> in 2014 as a direct response to Lambda's complexity. His argument was simple:</p>
+
+  <blockquote><em>What if everything was just a stream?</em></blockquote>
+
+  <div class="callout blue">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-body">
+      <strong>Core Idea</strong>
+      Treat all data — historical and real-time — as a continuous stream. Process it <em>once</em>, using <em>one</em> system. That's it.
+    </div>
+  </div>
+
+  <!-- Kappa diagram -->
+  <div class="diagram-wrap">
+    <div class="diagram-title">Kappa Architecture — The Clean One</div>
+<pre class="diagram">
+<span class="ylw">  Raw Data Sources</span>
+  (Clicks, Transactions, Sensors...)
+           │
+           ▼
+<span class="grn">┌──────────────────────────────────────┐</span>
+<span class="grn">│        Immutable Event Log           │</span>
+<span class="grn">│         (Apache Kafka)               │</span>
+<span class="grn">│  Events stored in order, forever     │</span>
+<span class="grn">│  ✓ Replayable  ✓ Durable  ✓ Fast    │</span>
+<span class="grn">└──────────────────┬───────────────────┘</span>
+                   │
+                   ▼
+<span class="acc">┌──────────────────────────────────────┐</span>
+<span class="acc">│      Stream Processing Layer         │</span>
+<span class="acc">│    (Apache Flink / Spark Streaming)  │</span>
+<span class="acc">│  Filter → Transform → Aggregate      │</span>
+<span class="acc">└──────────────────┬───────────────────┘</span>
+                   │
+                   ▼
+<span class="dim">┌──────────────────────────────────────┐</span>
+<span class="dim">│          Serving Layer               │</span>
+<span class="dim">│    (DB, Dashboard, API, Cache)       │</span>
+<span class="dim">│  Always up-to-date. Always correct.  │</span>
+<span class="dim">└──────────────────────────────────────┘</span>
+</pre>
+  </div>
+
+  <p>That's it. <strong>One pipeline. One codebase. One source of truth.</strong></p>
+
+  <hr/>
+
+  <!-- ── HOW IT WORKS ── -->
+  <h2>How It Actually Works</h2>
+  <p>The magic behind Kappa is <strong>log-based stream processing</strong>. Think of it like this:</p>
+  <p>Imagine every event your system produces — a purchase, a sensor reading, a login — gets written to an <strong>immutable log</strong> (like Apache Kafka). This log keeps events in order and retains them for a configurable period.</p>
+  <p>When you need to reprocess old data (say, you updated your business logic), you don't rebuild a batch pipeline. You just <strong>replay the log from the beginning</strong>.</p>
+
+  <!-- Replay visual -->
+  <div class="diagram-wrap">
+    <div class="diagram-title">Log Replay — How Reprocessing Works</div>
+<pre class="diagram">
+  Kafka Topic: "transactions"
+  ────────────────────────────────────────────────────
+  <span class="ylw">t=0</span>  <span class="ylw">t=1</span>  <span class="ylw">t=2</span>  <span class="ylw">t=3</span>  <span class="ylw">t=4</span>  <span class="ylw">t=5</span>  ... <span class="grn">t=NOW</span>
+  [e1] [e2] [e3] [e4] [e5] [e6] ... [eN]
+  ────────────────────────────────────────────────────
+
+  Normal flow:
+  <span class="grn">[eN]──────────────────────────► Processor v1 ──► Output</span>
+
+  After logic update, just replay from offset 0:
+  <span class="acc">[e1][e2][e3]...[eN] ─────────► Processor v2 ──► New Output</span>
+
+  No separate batch job. No extra infrastructure. ✓
+</pre>
+  </div>
+
+  <hr/>
+
+  <!-- ── COMPARISON TABLE ── -->
+  <h2>Lambda vs Kappa: Side by Side</h2>
+
+  <div class="img-block">
+    <div class="img-inner">
+      <div class="visual-banner" style="background:linear-gradient(135deg,#1a0a2e,#0f172a);gap:20px;padding:28px;">
+        <div style="display:flex;gap:20px;width:100%;max-width:500px;justify-content:center;">
+          <div style="flex:1;background:#2a1515;border:1px solid #ef444444;border-radius:10px;padding:16px;text-align:center;">
+            <div style="font-size:24px;margin-bottom:6px;">λ</div>
+            <div style="color:#f87171;font-weight:700;font-size:15px;">Lambda</div>
+            <div style="color:#64748b;font-size:12px;margin-top:6px;">2 layers · 2 codebases · complex</div>
+          </div>
+          <div style="display:flex;align-items:center;color:#475569;font-size:22px;font-weight:700;">vs</div>
+          <div style="flex:1;background:#14291e;border:1px solid #22c55e44;border-radius:10px;padding:16px;text-align:center;">
+            <div style="font-size:24px;margin-bottom:6px;">κ</div>
+            <div style="color:#34d399;font-weight:700;font-size:15px;">Kappa</div>
+            <div style="color:#64748b;font-size:12px;margin-top:6px;">1 layer · 1 codebase · clean</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Feature / Metric</th>
+          <th>Lambda Architecture</th>
+          <th>Kappa Architecture</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Processing Layers</strong></td>
+          <td><span class="tag-red">Two (batch + speed)</span></td>
+          <td><span class="tag-green">One (stream only)</span></td>
+        </tr>
+        <tr>
+          <td><strong>Codebase Complexity</strong></td>
+          <td><span class="tag-red">High (duplicate logic)</span></td>
+          <td><span class="tag-green">Low (single pipeline)</span></td>
+        </tr>
+        <tr>
+          <td><strong>Reprocessing</strong></td>
+          <td>Separate batch job</td>
+          <td><span class="tag-green">Replay the log</span></td>
+        </tr>
+        <tr>
+          <td><strong>Latency</strong></td>
+          <td>Higher for batch results</td>
+          <td><span class="tag-green">Low (stream-native)</span></td>
+        </tr>
+        <tr>
+          <td><strong>Operational Overhead</strong></td>
+          <td><span class="tag-red">High</span></td>
+          <td><span class="tag-green">Lower</span></td>
+        </tr>
+        <tr>
+          <td><strong>Best For</strong></td>
+          <td>Mixed batch + real-time needs</td>
+          <td>Pure real-time / event-driven</td>
+        </tr>
+        <tr>
+          <td><strong>Learning Curve</strong></td>
+          <td><span class="tag-red">Steeper</span></td>
+          <td><span class="tag-blue">More manageable</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <blockquote><strong>My rule:</strong> Start with Kappa if your use case is primarily real-time. Only go Lambda if you genuinely need complex historical batch jobs that can't be replicated by replaying a stream.</blockquote>
+
+  <hr/>
+
+  <!-- ── REAL WORLD ── -->
+  <h2>Real-World Applications</h2>
+  <p>Kappa isn't just a whiteboard concept. It powers systems you use every day.</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon">🏦</div>
+      <div class="card-title">Banking &amp; Fraud Detection</div>
+      <div class="card-body">Every transaction streams through a processor that checks fraud patterns in real-time — flagging suspicious activity before it completes.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📺</div>
+      <div class="card-title">Netflix / Streaming</div>
+      <div class="card-body">When you pause or drop a video, that event streams instantly — adjusting quality and updating your watch history in milliseconds.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🌡️</div>
+      <div class="card-title">IoT &amp; Smart Sensors</div>
+      <div class="card-body">Industrial sensors stream temperature, pressure, and vibration data. Kappa triggers alerts the moment something goes out of range.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🛒</div>
+      <div class="card-title">E-Commerce</div>
+      <div class="card-body">That "you might also like" section? Your browse events stream into a recommendation engine that updates within milliseconds.</div>
+    </div>
+  </div>
+
+  <hr/>
+
+  <!-- ── WHEN TO USE ── -->
+  <h2>When to Use Kappa — and When Not To</h2>
+
+  <div class="two-col">
+    <div class="check-box yes">
+      <h4>✅ Use Kappa When...</h4>
+      <ul>
+        <li>Your primary need is <strong>real-time</strong> processing</li>
+        <li>You want <strong>one codebase</strong> and simpler ops</li>
+        <li>Data fits a <strong>continuous event stream</strong> model</li>
+        <li>You're using Kafka, Flink, or Spark Streaming</li>
+        <li>You may need to <strong>reprocess data</strong> when logic changes</li>
+      </ul>
+    </div>
+    <div class="check-box no">
+      <h4>❌ Avoid Kappa When...</h4>
+      <ul>
+        <li>You need <strong>complex multi-pass batch analytics</strong></li>
+        <li>Historical data doesn't fit a stream model</li>
+        <li>Datasets are <strong>too large to replay</strong> affordably</li>
+        <li>Your team has no Kafka / streaming expertise</li>
+        <li>You're already deep in a Lambda setup with high migration cost</li>
+      </ul>
+    </div>
+  </div>
+
+  <hr/>
+
+  <!-- ── THE TWO TRICKS ── -->
+  <h2>The Two Things That Make Kappa Work</h2>
+
+  <h3>1. An Immutable Log — Apache Kafka</h3>
+  <p>Kafka stores events in order, durably, and for a long retention period. It's the backbone. Without a reliable, replayable log, Kappa doesn't work.</p>
+
+  <div class="callout yellow">
+    <div class="callout-icon">⚡</div>
+    <div class="callout-body">
+      <strong>Why Kafka?</strong>
+      Kafka can handle <strong>millions of events per second</strong>, retains data for days or weeks, and lets multiple consumers read the same stream independently — all without losing a single event.
+    </div>
+  </div>
+
+  <h3>2. A Powerful Stream Processor</h3>
+  <p>Tools like <strong>Apache Flink</strong> or <strong>Spark Structured Streaming</strong> do the heavy lifting — filtering, aggregating, joining streams, and writing results downstream.</p>
+
+  <div class="code-wrap">
+    <div class="code-header">
+      <div class="code-dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <div class="code-lang">python · pyspark_streaming.py</div>
+    </div>
+<pre class="code-body"><span class="cm"># Simple Kafka + PySpark Structured Streaming</span>
+<span class="kw">from</span> pyspark.sql <span class="kw">import</span> <span class="fn">SparkSession</span>
+
+spark = <span class="fn">SparkSession</span>.builder \
+    .appName(<span class="str">"KappaDemo"</span>) \
+    .getOrCreate()
+
+<span class="cm"># Read from Kafka stream</span>
+df = spark \
+    .readStream \
+    .format(<span class="str">"kafka"</span>) \
+    .option(<span class="str">"kafka.bootstrap.servers"</span>, <span class="str">"localhost:9092"</span>) \
+    .option(<span class="str">"subscribe"</span>, <span class="str">"transactions"</span>) \
+    .load()
+
+<span class="cm"># Process the stream</span>
+result = df.selectExpr(<span class="str">"CAST(value AS STRING) as transaction"</span>)
+
+<span class="cm"># Write output (to console, DB, or another Kafka topic)</span>
+query = result \
+    .writeStream \
+    .outputMode(<span class="str">"append"</span>) \
+    .format(<span class="str">"console"</span>) \
+    .start()
+
+query.awaitTermination()
+</pre>
+  </div>
+
+  <hr/>
+
+  <!-- ── TRADE-OFFS ── -->
+  <h2>Kappa Isn't Perfect Either</h2>
+  <p>To be fair, Kappa has its own trade-offs.</p>
+
+  <div class="callout red">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-body">
+      <strong>Watch Out For</strong>
+      Log replay can be <strong>expensive</strong> if you're storing years of data. Stream processing is also harder to debug than batch jobs, and not every problem is naturally event-driven.
+    </div>
+  </div>
+
+  <p>It's not a silver bullet. It's just a cleaner tool for the right problems.</p>
+
+  <hr/>
+
+  <!-- ── FINAL THOUGHTS ── -->
+  <h2>Final Thoughts</h2>
+  <p>Kappa Architecture is my go-to recommendation for teams building event-driven, real-time data systems today. The simplicity of a single pipeline — one codebase, one processing layer, replayable history — is genuinely appealing compared to maintaining two parallel systems.</p>
+  <p>But it's not magic. On workloads that are fundamentally batch-oriented (monthly financial reports, training large ML models from scratch), Kappa will feel like a square peg in a round hole.</p>
+  <p>The good news? The ecosystem — Kafka, Flink, Spark Streaming — is mature enough now that getting started is easier than ever.</p>
+
+  <!-- ── TL;DR ── -->
+  <div class="tldr">
+    <h2>TL;DR</h2>
+    <ul>
+      <li><strong>Lambda Architecture</strong> = batch layer + speed layer (complex, two codebases)</li>
+      <li><strong>Kappa Architecture</strong> = stream-only (simple, one codebase, replayable log)</li>
+      <li>Kappa uses an <strong>immutable event log (Kafka)</strong> + a <strong>stream processor (Flink / Spark)</strong></li>
+      <li>Best for: real-time fraud detection, IoT, recommendations, monitoring</li>
+      <li>Not ideal for: heavy batch analytics, very large historical reprocessing</li>
+      <li><strong>Start with Kappa for speed. Add batch only if you genuinely need it.</strong></li>
+    </ul>
+  </div>
+
+</div><!-- /article-wrap -->
+
+<div class="footer">
+  This is part of my Data Warehousing &amp; Mining series · SRM University AP<br/>
+  If something's unclear or wrong, let me know — I'm still learning this stuff.
+</div>
+
+</body>
+</html>
